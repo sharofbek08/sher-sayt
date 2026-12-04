@@ -8,12 +8,12 @@
     }
   },
   "hosting": {
-    "public": ".",
+    "public": "dist",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "FIREBASE_SETUP.md",
+      "docs/FIREBASE_SETUP.md",
       "database.rules.json"
     ]
   }

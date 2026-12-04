@@ -1,17 +1,17 @@
-# Umumiy yozuvlarni yoqish
+﻿# Umumiy yozuvlarni yoqish
 
 Bu sahifa matnlarni barcha foydalanuvchilarga ko'rsatish uchun Firebase Realtime Database ishlatadi. `json-server` faqat sizning kompyuteringizda ishlaydi; saytingizga kirgan boshqa odamlar uchun umumiy ma'lumotlar bazasi bo'la olmaydi.
 
 ## 1. Firebase loyihasini yarating
 
 1. [Firebase Console](https://console.firebase.google.com/)da yangi loyiha yarating.
-2. **Build → Realtime Database** bo'limidan ma'lumotlar bazasini yarating. Joylashuvni tanlang va hozircha **Locked mode**ni tanlang.
-3. **Build → Authentication → Sign-in method** bo'limida **Anonymous** usulini yoqing.
-4. **Project settings → General → Your apps** bo'limidan Web app qo'shing va ko'rsatilgan `firebaseConfig` qiymatlarini oling.
+2. **Build в†’ Realtime Database** bo'limidan ma'lumotlar bazasini yarating. Joylashuvni tanlang va hozircha **Locked mode**ni tanlang.
+3. **Build в†’ Authentication в†’ Sign-in method** bo'limida **Anonymous** usulini yoqing.
+4. **Project settings в†’ General в†’ Your apps** bo'limidan Web app qo'shing va ko'rsatilgan `firebaseConfig` qiymatlarini oling.
 
 ## 2. Saytni Firebase'ga ulang
 
-[`firebase-config.js`](./firebase-config.js) faylida ushbu saytning faol Firebase konfiguratsiyasi bor. Boshqa Firebase loyihasiga o'tsangiz, qiymatlarni Firebase Console bergan sozlamalar bilan almashtiring. Masalan:
+[`firebase-config.js`](../public/firebase-config.js) faylida ushbu saytning faol Firebase konfiguratsiyasi bor. Boshqa Firebase loyihasiga o'tsangiz, qiymatlarni Firebase Console bergan sozlamalar bilan almashtiring. Masalan:
 
 ```js
 window.SATRALARIM_FIREBASE_CONFIG = {
@@ -25,11 +25,11 @@ window.SATRALARIM_FIREBASE_CONFIG = {
 };
 ```
 
-Bu konfiguratsiya brauzerda ko'rinishi normal; ma'lumotlarni himoya qiladigan qism — Database Rules.
+Bu konfiguratsiya brauzerda ko'rinishi normal; ma'lumotlarni himoya qiladigan qism вЂ” Database Rules.
 
 ## 3. Xavfsizlik qoidalarini o'rnating
 
-Firebase Console'da **Realtime Database → Rules**ni oching. [`database.rules.json`](./database.rules.json) tarkibini joylashtiring va **Publish**ni bosing.
+Firebase Console'da **Realtime Database в†’ Rules**ni oching. [`database.rules.json`](../database.rules.json) tarkibini joylashtiring va **Publish**ni bosing.
 
 Bu qoidalar bilan:
 
@@ -40,11 +40,11 @@ Bu qoidalar bilan:
 
 ## 4. Domenni ruxsat bering va saytni joylang
 
-**Authentication → Settings → Authorized domains**ga `mohinur.online`ni qo'shing. Agar saytdan `www` bilan foydalansangiz, `www.mohinur.online`ni ham qo'shing. Lokal sinov uchun `localhost` ruxsat etilgan domenlar ichida bo'lishi kerak.
+**Authentication в†’ Settings в†’ Authorized domains**ga `mohinur.online`ni qo'shing. Agar saytdan `www` bilan foydalansangiz, `www.mohinur.online`ni ham qo'shing. Lokal sinov uchun `localhost` ruxsat etilgan domenlar ichida bo'lishi kerak.
 
-So'ng `firebase-config.js` bilan birga saytni hostingga joylang. Bu fayl deploy qilingan papkada bo'lishi shart.
+`public/firebase-config.js` fayli build vaqtida `dist/firebase-config.js` manziliga ko'chadi. Firebase Hosting uchun avval `npm run build`ni, keyin `firebase deploy --only hosting` buyrug'ini ishga tushiring.
 
-Loyiha papkasidagi [`.firebaserc`](./.firebaserc) faylida haqiqiy Firebase loyiha IDsi bo'lishi kerak. Keyin terminalda quyidagi buyruqni ishlating:
+Loyiha papkasidagi [`.firebaserc`](../.firebaserc) faylida haqiqiy Firebase loyiha IDsi bo'lishi kerak. Keyin terminalda quyidagi buyruqni ishlating:
 
 GitHub Pages ishlatilsa, Firebase'ga faqat autentifikatsiya va qoidalarni yuboring:
 
@@ -52,7 +52,7 @@ GitHub Pages ishlatilsa, Firebase'ga faqat autentifikatsiya va qoidalarni yubori
 firebase deploy --only auth,database
 ```
 
-So'ng barcha loyiha fayllarini, jumladan `firebase-config.js`ni GitHub'ga yuboring va Pages'ni asosiy papkadan yoqing. Firebase Hosting ishlatilsa, `auth,database,hosting`ni deploy qilish mumkin.
+GitHub Pages ishlatilsa, source papkani emas, `npm run build` yaratgan `dist` papkasini Pages artifact sifatida deploy qiling. Firebase Hosting ishlatilsa, `firebase deploy --only auth,database,hosting` buyrug'i qoidalar va build qilingan saytni birga joylaydi.
 
 Qoidalar barcha tashrif buyuruvchilarga anonim kirish orqali yozuvlarni o'qish imkonini beradi; yozuvni esa faqat uni yaratgan brauzer tahrirlashi yoki o'chirishi mumkin.
 
@@ -74,3 +74,4 @@ Sarlavhadagi holat `Yozuvlar barcha qurilmalarda sinxronlanmoqda` bo'lsa, ulanis
 > Eslatma: avval faqat shu brauzerda saqlangan yozuvlar avtomatik ravishda umumiy bazaga yuborilmaydi. Bu tasodifan shaxsiy matnlar oshkor bo'lmasligi uchun qilingan. Bulutli ulanish yoqilgach saqlangan yangi yozuvlar boshqalarga darhol ko'rinadi.
 
 > Anonim kirish ishlatilgani uchun brauzer ma'lumotlari tozalansa yoki boshqa qurilmadan kirilsa, avvalgi yozuvni tahrirlash huquqi qaytmaydi. Bu huquq barcha qurilmalarda saqlanishi kerak bo'lsa, keyingi qadam sifatida Firebase Google Sign-In'ni ulash lozim.
+

@@ -1,4 +1,9 @@
-    (() => {
+export function initializeLibrary(view) {
+      const cleanup = [];
+      function listen(target, event, handler) {
+        target.addEventListener(event, handler);
+        cleanup.push(() => target.removeEventListener(event, handler));
+      }
       const STORAGE_KEY = "satrlarim-entries-v1";
       const CLOUD_ROOT = "satrlarim";
       const LOCKED_TEXT = "[locked]";
@@ -34,7 +39,6 @@
       ];
 
       const entryList = document.getElementById("entry-list");
-      const entryCount = document.getElementById("entry-count");
       const searchInput = document.getElementById("search-input");
       const dialog = document.getElementById("entry-dialog");
       const form = document.getElementById("entry-form");
@@ -61,7 +65,6 @@
       let activeFilter = "all";
       let entries = loadEntries();
       let toastTimer;
-      let entryCardObserver;
       let unlockTargetId = "";
       let unlockForEdit = false;
       const unlockedEntries = new Map();
@@ -375,15 +378,6 @@
         return true;
       }
 
-      function escapeHtml(value) {
-        return String(value)
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;")
-          .replaceAll('"', "&quot;")
-          .replaceAll("'", "&#039;");
-      }
-
       function formatDate(value) {
         // Numeric format: DD.MM.YYYY (e.g., 20.09.2026)
         try {
@@ -410,93 +404,19 @@
         });
       }
 
-      function cardMarkup(entry) {
-        const isPoem = entry.type === "poem";
-        const typeName = isPoem ? "She’r" : "Qalbdagi so'zlar";
-        const protectedEntry = isProtectedEntry(entry);
-        const content = getUnlockedContent(entry);
-        const locked = protectedEntry && !content;
-        const safeAuthor = content?.author ? escapeHtml(content.author) : "Muallif ko‘rsatilmagan";
-        const tags = (content?.tags || []).map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`).join("");
-        const favoriteText = entry.favorite ? "Sevimlidan olish" : "Sevimliga qo‘shish";
-        return `
-          <article class="entry-card reveal-card ${isPoem ? "poem" : "quote"}" data-id="${escapeHtml(entry.id)}">
-            <div class="card-topline">
-              <span class="type-label"><span class="type-dot" aria-hidden="true"></span>${typeName}${protectedEntry ? '<span class="lock-badge">Kodli</span>' : ""}</span>
-              <time class="date" datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt)}</time>
-            </div>
-            <p class="entry-text ${locked ? "is-locked" : ""}">${locked ? "Bu matn maxfiy kod bilan himoyalangan." : escapeHtml(content.text)}</p>
-            ${locked ? "" : `<p class="entry-author">${safeAuthor}</p>`}
-            <div class="card-footer">
-              <div class="tag-list">${tags}</div>
-              <div class="card-actions">
-                ${protectedEntry ? `<button class="small-button" type="button" data-action="${locked ? "unlock" : "lock"}">${locked ? "Kod bilan ochish" : "Yashirish"}</button>` : ""}
-                <button class="small-button ${entry.favorite ? "is-favorite" : ""}" type="button" data-action="favorite" aria-label="${favoriteText}">${entry.favorite ? "♥ Sevimli" : "♡ Sevimli"}</button>
-                ${locked ? "" : '<button class="small-button" type="button" data-action="copy">Nusxa olish</button>'}
-                <button class="small-button" type="button" data-action="edit">Tahrirlash</button>
-                <button class="small-button delete" type="button" data-action="delete">O‘chirish</button>
-              </div>
-            </div>
-          </article>`;
-      }
-
-      function applyEntryPermissions() {
-        entryList.querySelectorAll("[data-id]").forEach((card) => {
-          const entry = entries.find((item) => item.id === card.dataset.id);
-          if (!entry || canManageEntry(entry)) return;
-          card.querySelectorAll('[data-action="favorite"], [data-action="edit"], [data-action="delete"]').forEach((button) => {
-            button.hidden = true;
-          });
-        });
-      }
-
-      function revealEntryCards() {
-        if (entryCardObserver) {
-          entryCardObserver.disconnect();
-          entryCardObserver = undefined;
-        }
-
-        const cards = [...entryList.querySelectorAll(".reveal-card")];
-        if (!cards.length) return;
-
-        const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-        if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-          cards.forEach((card) => card.classList.add("is-visible"));
-          return;
-        }
-
-        entryCardObserver = new IntersectionObserver((observedCards, observer) => {
-          observedCards.forEach((observedCard) => {
-            if (!observedCard.isIntersecting) return;
-            observedCard.target.classList.add("is-visible");
-            observer.unobserve(observedCard.target);
-          });
-        }, { threshold: 0.01, rootMargin: "0px 0px -6% 0px" });
-
-        cards.forEach((card, index) => {
-          card.style.setProperty("--card-delay", `${Math.min(index, 5) * 90}ms`);
-          entryCardObserver.observe(card);
-        });
-      }
-
       function render() {
-        const visibleEntries = getFilteredEntries();
-        entryCount.textContent = `${visibleEntries.length} ta yozuv`;
-        if (visibleEntries.length) {
-          entryList.innerHTML = visibleEntries.map(cardMarkup).join("");
-        } else {
-          entryList.innerHTML = `
-            <section class="empty-state">
-              <h3>Bu yer hali jim.</h3>
-              <p>Qidiruv so‘zingizga mos yozuv topilmadi yoki bu bo‘lim hali bo‘sh.</p>
-              <button class="button button-secondary" type="button" data-action="open-add">Birinchi satrni saqlash</button>
-            </section>`;
-        }
-        applyEntryPermissions();
-        revealEntryCards();
-        document.getElementById("total-count").textContent = entries.length;
-        document.getElementById("poem-count").textContent = entries.filter((entry) => entry.type === "poem").length;
-        document.getElementById("favorite-count").textContent = entries.filter((entry) => entry.favorite).length;
+        view.entries = getFilteredEntries().map((entry) => ({
+          ...entry,
+          content: getUnlockedContent(entry),
+          protected: isProtectedEntry(entry),
+          locked: isProtectedEntry(entry) && !getUnlockedContent(entry),
+          canManage: canManageEntry(entry),
+          date: formatDate(entry.createdAt)
+        }));
+        view.total = entries.length;
+        view.poems = entries.filter((entry) => entry.type === "poem").length;
+        view.favorites = entries.filter((entry) => entry.favorite).length;
+        view.filter = activeFilter;
       }
 
       function showToast(message) {
@@ -610,34 +530,34 @@
       }
 
       document.querySelectorAll("#open-add-dialog, #open-add-dialog-secondary").forEach((button) => {
-        button.addEventListener("click", openAddDialog);
+        listen(button, "click", openAddDialog);
       });
       // wire sign-out button (if present)
       const signoutBtn = document.getElementById('signout-button');
-      if (signoutBtn) signoutBtn.addEventListener('click', signOut);
-      document.getElementById("close-dialog").addEventListener("click", closeDialog);
-      document.getElementById("cancel-dialog").addEventListener("click", closeDialog);
-      document.getElementById("close-unlock-dialog").addEventListener("click", closeUnlockDialog);
-      document.getElementById("cancel-unlock-dialog").addEventListener("click", closeUnlockDialog);
-      dialog.addEventListener("close", () => {
+      if (signoutBtn) listen(signoutBtn, 'click', signOut);
+      listen(document.getElementById("close-dialog"), "click", closeDialog);
+      listen(document.getElementById("cancel-dialog"), "click", closeDialog);
+      listen(document.getElementById("close-unlock-dialog"), "click", closeUnlockDialog);
+      listen(document.getElementById("cancel-unlock-dialog"), "click", closeUnlockDialog);
+      listen(dialog, "close", () => {
         passphraseField.value = "";
         passphraseConfirmField.value = "";
       });
-      unlockDialog.addEventListener("close", () => {
+      listen(unlockDialog, "close", () => {
         unlockForm.reset();
         unlockTargetId = "";
         unlockForEdit = false;
       });
-      protectedField.addEventListener("change", updateProtectedFields);
-      searchInput.addEventListener("input", render);
-      document.addEventListener("visibilitychange", () => {
+      listen(protectedField, "change", updateProtectedFields);
+      listen(searchInput, "input", render);
+      listen(document, "visibilitychange", () => {
         if (document.hidden && unlockedEntries.size) {
           unlockedEntries.clear();
           render();
         }
       });
 
-      unlockForm.addEventListener("submit", async (event) => {
+      listen(unlockForm, "submit", async (event) => {
         event.preventDefault();
         const entry = entries.find((item) => item.id === unlockTargetId);
         if (!entry || !isProtectedEntry(entry)) {
@@ -665,18 +585,13 @@
       });
 
       document.querySelectorAll(".filter-chip").forEach((button) => {
-        button.addEventListener("click", () => {
+        listen(button, "click", () => {
           activeFilter = button.dataset.filter;
-          document.querySelectorAll(".filter-chip").forEach((chip) => {
-            const active = chip === button;
-            chip.classList.toggle("is-active", active);
-            chip.setAttribute("aria-pressed", String(active));
-          });
           render();
         });
       });
 
-      form.addEventListener("submit", async (event) => {
+      listen(form, "submit", async (event) => {
         event.preventDefault();
         const text = textField.value.trim();
         if (!text) {
@@ -781,7 +696,7 @@
         }
       });
 
-      entryList.addEventListener("click", async (event) => {
+      listen(entryList, "click", async (event) => {
         const target = event.target.closest("button");
         if (!target) return;
         if (target.dataset.action === "open-add") {
@@ -867,7 +782,7 @@
       function loadSavedLogo() {
         try {
           const saved = localStorage.getItem('satrlarim-logo');
-          if (brandLogo) brandLogo.src = saved === 'assets/logo1.svg' ? saved : 'assets/logo1.svg';
+          if (brandLogo) brandLogo.src = saved === '/assets/logo1.svg' ? saved : '/assets/logo1.svg';
         } catch {}
       }
 
@@ -880,7 +795,7 @@
       }
 
       document.querySelectorAll('.logo-option').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        listen(btn, 'click', () => {
           const src = btn.dataset.src;
           if (brandLogo) brandLogo.src = src;
           try { localStorage.setItem('satrlarim-logo', src); } catch {}
@@ -888,6 +803,12 @@
         });
       });
 
-      if (closeLogoBtn) closeLogoBtn.addEventListener('click', closeLogoDialog);
+      if (closeLogoBtn) listen(closeLogoBtn, 'click', closeLogoDialog);
       loadSavedLogo();
-    })();
+      return () => {
+        cleanup.forEach((remove) => remove());
+        window.clearTimeout(toastTimer);
+        unlockedEntries.clear();
+        if (cloud.entriesRef && cloud.valueListener) cloud.entriesRef.off("value", cloud.valueListener);
+      };
+    }
